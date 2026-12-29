@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Kejuaraan FASI XIII — Kec. Ngrambe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], display: ['"Fredoka"', 'sans-serif'] },
+          colors: {
+            zamrud: { 700: '#047857', 800: '#065f46', 900: '#064e3b', 950: '#022c22' },
+            emas: { 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
+            krem: { 50: '#fffdf7' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .fasi-bg {
+      background-color: #042f24;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(251, 191, 36, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.22) 0%, transparent 45%);
+    }
+    @keyframes crownFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .animate-crown { animation: crownFloat 2.6s ease-in-out infinite; }
+    @keyframes goldGlow {
+      0%, 100% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 42px rgba(251, 191, 36, 0.7); }
+    }
+    .podium-gold-glow { animation: goldGlow 2.4s ease-in-out infinite; }
+
+    @keyframes champPopIn {
+      0% { transform: scale(0.86) translateY(24px); opacity: 0.2; }
+      65% { transform: scale(1.04) translateY(-6px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-champ-in { animation: champPopIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes bannerSlide {
+      0% { transform: translate(-50%, -28px) scale(0.9); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1.03); opacity: 1; }
+      85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -24px) scale(0.94); opacity: 0; }
+    }
+    .animate-banner-slide { animation: bannerSlide 3.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="fasi-bg min-h-screen text-slate-800 antialiased p-3 sm:p-6 overflow-x-hidden">
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- POPUP MEMUAT DATA -->
+  <div id="loadingPopup" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xs rounded-3xl border-2 border-emas-400 bg-krem-50 p-6 text-center shadow-2xl">
+      <div class="mx-auto mb-3 h-11 w-11 rounded-full border-4 border-zamrud-200 border-t-zamrud-700 animate-spin"></div>
+      <p class="font-display text-lg font-bold text-zamrud-950">Memuat Data Kejuaraan</p>
+      <p id="loadingPopupSub" class="mt-1 text-xs font-semibold text-slate-600">
+        Menghubungkan ke data skor FASI XIII...
+      </p>
+    </div>
+  </div>
+
+  <!-- BANNER PERGANTIAN JUARA -->
+  <div id="champBanner" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
+    <div class="bg-gradient-to-r from-emas-500 via-emas-300 to-emas-500 text-zamrud-950 px-5 py-3.5 rounded-2xl shadow-2xl border-2 border-white flex items-center justify-center gap-3 text-center">
+      <span class="text-2xl sm:text-3xl">👑</span>
+      <div>
+        <p class="text-[11px] font-black uppercase tracking-widest text-zamrud-900">Juara 1 Berganti!</p>
+        <p id="champBannerText" class="text-sm sm:text-base font-black tracking-tight">-</p>
+      </div>
+      <span class="text-2xl sm:text-3xl">🎉</span>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-6xl space-y-5">
+
+    <!-- HEADER & SWITCH MODE -->
+    <header class="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-emas-400/40 bg-zamrud-950/85 px-5 py-3.5 text-white shadow-xl backdrop-blur">
+      <div>
+        <p class="text-xs font-extrabold uppercase tracking-wider text-emas-300">Cerdas Cermat FASI XIII</p>
+        <h1 class="font-display text-lg sm:text-xl font-bold">Monitor Kejuaraan Publik • Kec. Ngrambe</h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 rounded-xl bg-zamrud-900 p-1 border border-zamrud-700">
+        <button id="btnPenyisihan" class="px-4 py-2 rounded-lg text-xs font-extrabold bg-gradient-to-r from-emas-400 to-emas-500 text-zamrud-950 cursor-pointer">
+          Babak Penyisihan
+        </button>
+        <button id="btnFinal" class="px-4 py-2 rounded-lg text-xs font-extrabold text-emerald-100 hover:bg-zamrud-800 cursor-pointer">
+          Babak Final (3 Besar)
+        </button>
+      </div>
+    </header>
+
+    <!-- STATUS & KONTROL SUARA -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/80 px-1">
+      <span id="statusLabel">Menyiapkan data...</span>
+      <div class="flex items-center gap-2">
+        <button id="btnSound" class="rounded-lg border border-emas-400/40 bg-zamrud-900 px-3 py-1 font-bold text-emas-300 hover:bg-zamrud-800 cursor-pointer">
+          🔊 Suara ON
+        </button>
+        <button id="btnRefresh" class="rounded-lg border border-emas-400/40 bg-zamrud-900 px-3 py-1 font-bold text-emas-300 hover:bg-zamrud-800 cursor-pointer">
+          ↻ Segarkan
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION: BABAK PENYISIHAN -->
+    <section id="secPenyisihan" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="order-2 lg:order-1 lg:col-span-3 rounded-3xl border-2 border-slate-300 bg-krem-50 p-5 text-center shadow-xl">
+          <p class="text-xs font-extrabold uppercase text-slate-500">Peringkat 2</p>
+          <h3 id="p2Nama" class="mt-2 font-bold text-zamrud-950 text-base">-</h3>
+          <p id="p2Alamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+          <p id="p2Skor" class="mt-3 font-display text-3xl font-bold text-slate-800">-</p>
+        </div>
+        <div id="p1Card" class="order-1 lg:order-2 lg:col-span-6 rounded-3xl border-4 border-emas-400 bg-gradient-to-b from-emas-100 via-krem-50 to-emas-100 p-7 text-center podium-gold-glow">
+          <div class="animate-crown text-5xl mb-2">👑</div>
+          <span class="rounded-full bg-zamrud-900 px-4 py-1 text-xs font-black text-emas-300 uppercase">Juara 1 Penyisihan</span>
+          <h2 id="p1Nama" class="mt-3 font-display text-2xl sm:text-3xl font-bold text-zamrud-950">-</h2>
+          <p id="p1Alamat" class="mt-1.5 inline-block rounded-lg bg-emas-200/80 px-3 py-1 text-xs sm:text-sm font-bold text-zamrud-900">-</p>
+          <p id="p1Skor" class="mt-4 font-display text-5xl font-bold text-zamrud-800">-</p>
+        </div>
+        <div class="order-3 lg:order-3 lg:col-span-3 rounded-3xl border-2 border-emas-600/40 bg-krem-50 p-5 text-center shadow-xl">
+          <p class="text-xs font-extrabold uppercase text-emas-600">Peringkat 3</p>
+          <h3 id="p3Nama" class="mt-2 font-bold text-zamrud-950 text-base">-</h3>
+          <p id="p3Alamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+          <p id="p3Skor" class="mt-3 font-display text-3xl font-bold text-emas-600">-</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border-2 border-emas-400/50 bg-krem-50 overflow-hidden shadow-xl">
+        <div class="bg-zamrud-900 px-5 py-3 text-white font-display font-bold flex justify-between items-center">
+          <span>📊 Klasemen Lengkap Penyisihan</span>
+          <span id="pTotal" class="text-xs bg-zamrud-800 px-3 py-0.5 rounded-full text-emas-300">0 Peserta</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-emas-100/70 text-[11px] uppercase font-extrabold text-zamrud-900 border-b">
+                <th class="py-3 px-4 text-center w-16">Rank</th>
+                <th class="py-3 px-4">Nama TPA / TPQ</th>
+                <th class="py-3 px-4">Alamat</th>
+                <th class="py-3 px-4">Kode Regu</th>
+                <th class="py-3 px-5 text-right">Skor</th>
+              </tr>
+            </thead>
+            <tbody id="pTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: BABAK FINAL -->
+    <section id="secFinal" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="order-2 lg:order-1 lg:col-span-3 rounded-3xl border-2 border-slate-300 bg-krem-50 p-5 text-center shadow-xl">
+          <p class="text-xs font-extrabold uppercase text-slate-500">Juara 2 Sementara</p>
+          <h3 id="fRank2Nama" class="mt-2 font-bold text-zamrud-950 text-base">-</h3>
+          <p id="fRank2Alamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+          <p id="fRank2Skor" class="mt-3 font-display text-4xl font-bold text-slate-800">0</p>
+        </div>
+        <div id="f1Card" class="order-1 lg:order-2 lg:col-span-6 rounded-3xl border-4 border-emas-400 bg-gradient-to-b from-emas-100 via-krem-50 to-emas-100 p-7 text-center podium-gold-glow">
+          <div class="animate-crown text-5xl mb-2">👑</div>
+          <span class="rounded-full bg-zamrud-900 px-4 py-1 text-xs font-black text-emas-300 uppercase">Juara 1 Final</span>
+          <h2 id="fRank1Nama" class="mt-3 font-display text-2xl sm:text-4xl font-bold text-zamrud-950">-</h2>
+          <p id="fRank1Alamat" class="mt-1.5 inline-block rounded-lg bg-emas-200/80 px-3 py-1 text-xs sm:text-sm font-bold text-zamrud-900">-</p>
+          <p id="fRank1Skor" class="mt-4 font-display text-6xl font-bold text-zamrud-800">0</p>
+        </div>
+        <div class="order-3 lg:order-3 lg:col-span-3 rounded-3xl border-2 border-emas-600/40 bg-krem-50 p-5 text-center shadow-xl">
+          <p class="text-xs font-extrabold uppercase text-emas-600">Juara 3 Sementara</p>
+          <h3 id="fRank3Nama" class="mt-2 font-bold text-zamrud-950 text-base">-</h3>
+          <p id="fRank3Alamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+          <p id="fRank3Skor" class="mt-3 font-display text-4xl font-bold text-emas-600">0</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-center text-xs font-extrabold uppercase tracking-widest text-emas-300 mb-3">
+          Papan Skor Regu Final (Posisi Tetap)
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-3xl border-2 border-zamrud-600 bg-krem-50 p-5 text-center shadow-xl">
+            <span class="inline-block rounded-xl bg-zamrud-900 px-4 py-1 font-display text-lg font-bold text-emas-300">PAPAN A</span>
+            <h3 id="papanANama" class="mt-3 text-base font-extrabold text-zamrud-950">-</h3>
+            <p id="papanAAlamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+            <p id="papanASkor" class="mt-2 font-display text-5xl font-bold text-zamrud-800">0</p>
+          </div>
+          <div class="rounded-3xl border-2 border-zamrud-600 bg-krem-50 p-5 text-center shadow-xl">
+            <span class="inline-block rounded-xl bg-zamrud-900 px-4 py-1 font-display text-lg font-bold text-emas-300">PAPAN B</span>
+            <h3 id="papanBNama" class="mt-3 text-base font-extrabold text-zamrud-950">-</h3>
+            <p id="papanBAlamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+            <p id="papanBSkor" class="mt-2 font-display text-5xl font-bold text-zamrud-800">0</p>
+          </div>
+          <div class="rounded-3xl border-2 border-zamrud-600 bg-krem-50 p-5 text-center shadow-xl">
+            <span class="inline-block rounded-xl bg-zamrud-900 px-4 py-1 font-display text-lg font-bold text-emas-300">PAPAN C</span>
+            <h3 id="papanCNama" class="mt-3 text-base font-extrabold text-zamrud-950">-</h3>
+            <p id="papanCAlamat" class="mt-1 text-xs text-slate-600 font-semibold">-</p>
+            <p id="papanCSkor" class="mt-2 font-display text-5xl font-bold text-zamrud-800">0</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const DASHBOARD_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbykEwj6pisBbTFOeO2AO_4EFh374WacUpz0oWbDbGm7_yeNK5JKV5BRIa6iGgzCJI4i/exec';
+    const POLL_MS = 10000;
+
+    let soundEnabled = true;
+    let prevChampPenyisihan = null;
+    let prevChampFinal = null;
+    let isFirstLoad = true;
+
+    const btnPenyisihan = document.getElementById('btnPenyisihan');
+    const btnFinal = document.getElementById('btnFinal');
+    const btnSound = document.getElementById('btnSound');
+    const secPenyisihan = document.getElementById('secPenyisihan');
+    const secFinal = document.getElementById('secFinal');
+    const statusLabel = document.getElementById('statusLabel');
+    const loadingPopup = document.getElementById('loadingPopup');
+    const loadingPopupSub = document.getElementById('loadingPopupSub');
+
+    function showLoadingPopup(subText = 'Menghubungkan ke data skor FASI XIII...') {
+      loadingPopupSub.textContent = subText;
+      loadingPopup.classList.remove('hidden');
+    }
+
+    function hideLoadingPopup() {
+      loadingPopup.classList.add('hidden');
+    }
+
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? '🔊 Suara ON' : '🔇 Suara OFF';
+      if (soundEnabled) playChampFanfare();
+    });
+
+    function playChampFanfare() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.12);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + i * 0.12 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.12);
+          osc.stop(ctx.currentTime + i * 0.12 + 0.48);
+        });
+      } catch (_) {}
+    }
+
+    function runConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#fbbf24', '#10b981', '#ffffff', '#f59e0b', '#34d399'];
+      const parts = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.35,
+        w: Math.random() * 10 + 5,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: Math.random() * 4 + 3,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2
+      }));
+
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 150) {
+          requestAnimationFrame(draw);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      draw();
+    }
+
+    function triggerChampionChange(cardEl, labelBabak, newChamp) {
+      const banner = document.getElementById('champBanner');
+      const bannerText = document.getElementById('champBannerText');
+      bannerText.textContent = `${labelBabak}: ${newChamp.namaTpa} (${newChamp.skor}) menjadi Juara 1!`;
+      banner.classList.remove('hidden', 'animate-banner-slide');
+      void banner.offsetWidth;
+      banner.classList.add('animate-banner-slide');
+
+      if (cardEl) {
+        cardEl.classList.remove('animate-champ-in');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('animate-champ-in');
+      }
+
+      runConfetti();
+      playChampFanfare();
+    }
+
+    function setTab(mode) {
+      const isFinal = mode === 'final';
+      secPenyisihan.classList.toggle('hidden', isFinal);
+      secFinal.classList.toggle('hidden', !isFinal);
+
+      btnPenyisihan.className = isFinal
+        ? 'px-4 py-2 rounded-lg text-xs font-extrabold text-emerald-100 hover:bg-zamrud-800 cursor-pointer'
+        : 'px-4 py-2 rounded-lg text-xs font-extrabold bg-gradient-to-r from-emas-400 to-emas-500 text-zamrud-950 cursor-pointer';
+      btnFinal.className = !isFinal
+        ? 'px-4 py-2 rounded-lg text-xs font-extrabold text-emerald-100 hover:bg-zamrud-800 cursor-pointer'
+        : 'px-4 py-2 rounded-lg text-xs font-extrabold bg-gradient-to-r from-emas-400 to-emas-500 text-zamrud-950 cursor-pointer';
+    }
+
+    btnPenyisihan.addEventListener('click', () => setTab('penyisihan'));
+    btnFinal.addEventListener('click', () => setTab('final'));
+
+    function renderPenyisihan(data) {
+      const sorted = [...data].sort((a, b) => Number(b.skor) - Number(a.skor));
+      const [r1, r2, r3] = sorted;
+
+      if (r1 && r1.namaTpa && r1.namaTpa !== '-') {
+        if (prevChampPenyisihan && prevChampPenyisihan.namaTpa !== r1.namaTpa) {
+          triggerChampionChange(document.getElementById('p1Card'), 'Penyisihan', r1);
+        }
+        prevChampPenyisihan = { namaTpa: r1.namaTpa, skor: Number(r1.skor) };
+      }
+
+      document.getElementById('p1Nama').textContent = r1?.namaTpa || '-';
+      document.getElementById('p1Alamat').textContent = r1?.alamat || '-';
+      document.getElementById('p1Skor').textContent = r1?.skor ?? '-';
+
+      document.getElementById('p2Nama').textContent = r2?.namaTpa || '-';
+      document.getElementById('p2Alamat').textContent = r2?.alamat || '-';
+      document.getElementById('p2Skor').textContent = r2?.skor ?? '-';
+
+      document.getElementById('p3Nama').textContent = r3?.namaTpa || '-';
+      document.getElementById('p3Alamat').textContent = r3?.alamat || '-';
+      document.getElementById('p3Skor').textContent = r3?.skor ?? '-';
+
+      document.getElementById('pTotal').textContent = `${sorted.length} Peserta`;
+      const tbody = document.getElementById('pTableBody');
+      tbody.innerHTML = sorted.map((item, i) => `
+        <tr class="${i === 0 ? 'bg-emas-100/60' : 'hover:bg-slate-50'}">
+          <td class="py-3 px-4 text-center font-extrabold">${i === 0 ? '👑' : i + 1}</td>
+          <td class="py-3 px-4 font-bold text-zamrud-950">${item.namaTpa}</td>
+          <td class="py-3 px-4 text-xs font-semibold text-slate-600">${item.alamat || '-'}</td>
+          <td class="py-3 px-4 text-xs font-bold text-slate-600">${item.kodeRegu || '-'}</td>
+          <td class="py-3 px-5 text-right font-display text-xl font-bold text-zamrud-800">${item.skor}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFinal(data) {
+      const map = { A: null, B: null, C: null };
+      data.forEach(item => {
+        const k = String(item.kode || '').toUpperCase();
+        if (map[k] !== undefined) map[k] = item;
+      });
+      ['A', 'B', 'C'].forEach(k => {
+        document.getElementById(`papan${k}Nama`).textContent = map[k]?.namaTpa || '-';
+        document.getElementById(`papan${k}Alamat`).textContent = map[k]?.alamat || '-';
+        document.getElementById(`papan${k}Skor`).textContent = map[k]?.skor ?? 0;
+      });
+
+      const sorted = [...data].sort((a, b) => Number(b.skor) - Number(a.skor));
+      const top1 = sorted[0];
+
+      if (top1 && top1.namaTpa && top1.namaTpa !== '-') {
+        if (prevChampFinal && prevChampFinal.namaTpa !== top1.namaTpa) {
+          triggerChampionChange(document.getElementById('f1Card'), 'Final', top1);
+        }
+        prevChampFinal = { namaTpa: top1.namaTpa, skor: Number(top1.skor) };
+      }
+
+      [1, 2, 3].forEach((rank, idx) => {
+        const item = sorted[idx];
+        document.getElementById(`fRank${rank}Nama`).textContent = item?.namaTpa || '-';
+        document.getElementById(`fRank${rank}Alamat`).textContent = item?.alamat || '-';
+        document.getElementById(`fRank${rank}Skor`).textContent = item?.skor ?? 0;
+      });
+    }
+
+    async function loadData(showPopup = false) {
+      if (showPopup) {
+        showLoadingPopup(isFirstLoad ? 'Mengambil data awal dari spreadsheet...' : 'Memperbarui data kejuaraan...');
+      }
+      try {
+        const res = await fetch(`${DASHBOARD_WEB_APP_URL}?_t=${Date.now()}`);
+        const json = await res.json();
+        if (json.status === 'ok') {
+          renderPenyisihan(json.penyisihan || []);
+          renderFinal(json.final || []);
+          statusLabel.textContent = `Terakhir diperbarui: ${new Date().toLocaleTimeString('id-ID')}`;
+        }
+      } catch (err) {
+        statusLabel.textContent = 'Gagal memuat data terbaru (mencoba lagi...)';
+      } finally {
+        isFirstLoad = false;
+        hideLoadingPopup();
+      }
+    }
+
+    document.getElementById('btnRefresh').addEventListener('click', () => loadData(true));
+    
+      // <-- Tambahkan baris ini       setTab('final'); 
+      // <-- Tambahkan baris ini
+      
+    loadData(true);
+    setInterval(() => loadData(false), POLL_MS);
+  </script>
+</body>
+</html>
